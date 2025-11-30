@@ -37,16 +37,19 @@ export default function OfficeLocationsPage() {
   const [formData, setFormData] = useState({
     name: '',
     code: '',
-    address: '',
+    addressLine1: '',
+    addressLine2: null as string | null,
     city: '',
-    state: '',
+    stateProvince: '',
     country: '',
     postalCode: '',
     timezone: '',
-    status: 'active' as const,
-    isPrimary: false,
-    legalEntityId: '',
+    locationType: 'branch' as 'headquarters' | 'branch' | 'remote-hub' | 'warehouse',
     capacity: 0,
+    legalEntityId: '',
+    isPrimary: false,
+    status: 'active' as 'active' | 'inactive' | 'pending',
+    createdBy: 'user' as 'ai' | 'user',
   });
 
   const columns: Column<OfficeLocation>[] = [
@@ -86,16 +89,19 @@ export default function OfficeLocationsPage() {
     setFormData({
       name: '',
       code: '',
-      address: '',
+      addressLine1: '',
+      addressLine2: null,
       city: '',
-      state: '',
+      stateProvince: '',
       country: '',
       postalCode: '',
       timezone: '',
-      status: 'active',
-      isPrimary: false,
-      legalEntityId: '',
+      locationType: 'branch',
       capacity: 0,
+      legalEntityId: legalEntities[0]?.id || '',
+      isPrimary: false,
+      status: 'active',
+      createdBy: 'user',
     });
     setDialogOpen(true);
   };
@@ -105,16 +111,19 @@ export default function OfficeLocationsPage() {
     setFormData({
       name: item.name,
       code: item.code,
-      address: item.address || '',
+      addressLine1: item.addressLine1 || '',
+      addressLine2: item.addressLine2,
       city: item.city,
-      state: item.state || '',
+      stateProvince: item.stateProvince || '',
       country: item.country,
       postalCode: item.postalCode || '',
       timezone: item.timezone || '',
-      status: item.status,
-      isPrimary: item.isPrimary || false,
-      legalEntityId: item.legalEntityId || '',
+      locationType: item.locationType,
       capacity: item.capacity || 0,
+      legalEntityId: item.legalEntityId || '',
+      isPrimary: item.isPrimary || false,
+      status: item.status,
+      createdBy: item.createdBy,
     });
     setDialogOpen(true);
   };
@@ -170,11 +179,19 @@ export default function OfficeLocationsPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Address</Label>
+              <Label>Address Line 1</Label>
               <Input
-                value={formData.address}
-                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                value={formData.addressLine1}
+                onChange={(e) => setFormData({ ...formData, addressLine1: e.target.value })}
                 placeholder="e.g., 123 Market Street"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Address Line 2 (optional)</Label>
+              <Input
+                value={formData.addressLine2 || ''}
+                onChange={(e) => setFormData({ ...formData, addressLine2: e.target.value || null })}
+                placeholder="e.g., Suite 100"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -189,8 +206,8 @@ export default function OfficeLocationsPage() {
               <div className="space-y-2">
                 <Label>State/Province</Label>
                 <Input
-                  value={formData.state}
-                  onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                  value={formData.stateProvince}
+                  onChange={(e) => setFormData({ ...formData, stateProvince: e.target.value })}
                   placeholder="e.g., CA"
                 />
               </div>
@@ -246,6 +263,25 @@ export default function OfficeLocationsPage() {
                 </Select>
               </div>
               <div className="space-y-2">
+                <Label>Location Type</Label>
+                <Select
+                  value={formData.locationType}
+                  onValueChange={(v) => setFormData({ ...formData, locationType: v as typeof formData.locationType })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="headquarters">Headquarters</SelectItem>
+                    <SelectItem value="branch">Branch</SelectItem>
+                    <SelectItem value="remote-hub">Remote Hub</SelectItem>
+                    <SelectItem value="warehouse">Warehouse</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
                 <Label>Capacity</Label>
                 <Input
                   type="number"
@@ -256,24 +292,24 @@ export default function OfficeLocationsPage() {
                   placeholder="e.g., 500"
                 />
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Legal Entity</Label>
-              <Select
-                value={formData.legalEntityId}
-                onValueChange={(v) => setFormData({ ...formData, legalEntityId: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select legal entity" />
-                </SelectTrigger>
-                <SelectContent>
-                  {legalEntities.map((entity) => (
-                    <SelectItem key={entity.id} value={entity.id}>
-                      {entity.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="space-y-2">
+                <Label>Legal Entity</Label>
+                <Select
+                  value={formData.legalEntityId}
+                  onValueChange={(v) => setFormData({ ...formData, legalEntityId: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select legal entity" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {legalEntities.map((entity) => (
+                      <SelectItem key={entity.id} value={entity.id}>
+                        {entity.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="flex items-center justify-between">
               <Label>Primary Location (HQ)</Label>

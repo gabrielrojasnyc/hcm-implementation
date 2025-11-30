@@ -39,10 +39,15 @@ export default function CostCenterPage() {
     name: '',
     code: '',
     description: '',
-    status: 'active' as const,
+    status: 'active' as 'active' | 'inactive' | 'pending',
     legalEntityId: '',
-    managerId: '',
-    budget: 0,
+    managerId: null as string | null,
+    budgetAmount: 0,
+    currency: 'USD',
+    department: '',
+    effectiveDate: new Date(),
+    endDate: null as Date | null,
+    createdBy: 'user' as 'ai' | 'user',
   });
 
   const columns: Column<CostCenter>[] = [
@@ -50,11 +55,11 @@ export default function CostCenterPage() {
     { key: 'name', header: 'Name' },
     { key: 'description', header: 'Description' },
     {
-      key: 'budget',
+      key: 'budgetAmount',
       header: 'Budget',
       width: '120px',
       render: (item) =>
-        item.budget ? `$${item.budget.toLocaleString()}` : '-',
+        item.budgetAmount ? `$${item.budgetAmount.toLocaleString()}` : '-',
     },
     {
       key: 'status',
@@ -76,8 +81,13 @@ export default function CostCenterPage() {
       description: '',
       status: 'active',
       legalEntityId: '',
-      managerId: '',
-      budget: 0,
+      managerId: null,
+      budgetAmount: 0,
+      currency: 'USD',
+      department: '',
+      effectiveDate: new Date(),
+      endDate: null,
+      createdBy: 'user',
     });
     setDialogOpen(true);
   };
@@ -90,8 +100,13 @@ export default function CostCenterPage() {
       description: item.description || '',
       status: item.status,
       legalEntityId: item.legalEntityId || '',
-      managerId: item.managerId || '',
-      budget: item.budget || 0,
+      managerId: item.managerId,
+      budgetAmount: item.budgetAmount || 0,
+      currency: item.currency || 'USD',
+      department: item.department || '',
+      effectiveDate: item.effectiveDate,
+      endDate: item.endDate,
+      createdBy: item.createdBy,
     });
     setDialogOpen(true);
   };
@@ -176,9 +191,9 @@ export default function CostCenterPage() {
               <Label>Annual Budget</Label>
               <Input
                 type="number"
-                value={formData.budget}
+                value={formData.budgetAmount}
                 onChange={(e) =>
-                  setFormData({ ...formData, budget: parseInt(e.target.value) || 0 })
+                  setFormData({ ...formData, budgetAmount: parseInt(e.target.value) || 0 })
                 }
                 placeholder="e.g., 1000000"
               />

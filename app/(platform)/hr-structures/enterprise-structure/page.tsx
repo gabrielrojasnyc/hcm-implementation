@@ -31,6 +31,7 @@ export default function EnterpriseStructurePage() {
     addEnterpriseStructure,
     updateEnterpriseStructure,
     deleteEnterpriseStructures,
+    legalEntities,
   } = useImplementationStore();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<EnterpriseStructure | null>(null);
@@ -38,8 +39,16 @@ export default function EnterpriseStructurePage() {
     name: '',
     code: '',
     description: '',
-    type: 'operational' as const,
-    status: 'active' as const,
+    structureType: 'division' as 'division' | 'department' | 'team' | 'group',
+    parentStructureId: null as string | null,
+    legalEntityId: '',
+    managerId: null as string | null,
+    level: 1,
+    sortOrder: 0,
+    status: 'active' as 'active' | 'inactive' | 'pending',
+    effectiveDate: new Date(),
+    endDate: null as Date | null,
+    createdBy: 'user' as 'ai' | 'user',
   });
 
   const columns: Column<EnterpriseStructure>[] = [
@@ -47,12 +56,12 @@ export default function EnterpriseStructurePage() {
     { key: 'name', header: 'Name' },
     { key: 'description', header: 'Description' },
     {
-      key: 'type',
+      key: 'structureType',
       header: 'Type',
       width: '120px',
       render: (item) => (
         <Badge variant="outline" className="capitalize">
-          {item.type}
+          {item.structureType}
         </Badge>
       ),
     },
@@ -74,8 +83,16 @@ export default function EnterpriseStructurePage() {
       name: '',
       code: '',
       description: '',
-      type: 'operational',
+      structureType: 'division',
+      parentStructureId: null,
+      legalEntityId: legalEntities[0]?.id || '',
+      managerId: null,
+      level: 1,
+      sortOrder: 0,
       status: 'active',
+      effectiveDate: new Date(),
+      endDate: null,
+      createdBy: 'user',
     });
     setDialogOpen(true);
   };
@@ -86,8 +103,16 @@ export default function EnterpriseStructurePage() {
       name: item.name,
       code: item.code,
       description: item.description || '',
-      type: item.type,
+      structureType: item.structureType,
+      parentStructureId: item.parentStructureId,
+      legalEntityId: item.legalEntityId,
+      managerId: item.managerId,
+      level: item.level,
+      sortOrder: item.sortOrder,
       status: item.status,
+      effectiveDate: item.effectiveDate,
+      endDate: item.endDate,
+      createdBy: item.createdBy,
     });
     setDialogOpen(true);
   };
@@ -129,7 +154,7 @@ export default function EnterpriseStructurePage() {
               <Input
                 value={formData.code}
                 onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                placeholder="e.g., ENT-OPS-001"
+                placeholder="e.g., ENT-DIV-001"
               />
             </div>
             <div className="space-y-2">
@@ -137,7 +162,7 @@ export default function EnterpriseStructurePage() {
               <Input
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g., Operational Structure"
+                placeholder="e.g., Operations Division"
               />
             </div>
             <div className="space-y-2">
@@ -151,13 +176,13 @@ export default function EnterpriseStructurePage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Type</Label>
+              <Label>Structure Type</Label>
               <Select
-                value={formData.type}
+                value={formData.structureType}
                 onValueChange={(v) =>
                   setFormData({
                     ...formData,
-                    type: v as 'operational' | 'financial' | 'reporting',
+                    structureType: v as 'division' | 'department' | 'team' | 'group',
                   })
                 }
               >
@@ -165,9 +190,28 @@ export default function EnterpriseStructurePage() {
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="operational">Operational</SelectItem>
-                  <SelectItem value="financial">Financial</SelectItem>
-                  <SelectItem value="reporting">Reporting</SelectItem>
+                  <SelectItem value="division">Division</SelectItem>
+                  <SelectItem value="department">Department</SelectItem>
+                  <SelectItem value="team">Team</SelectItem>
+                  <SelectItem value="group">Group</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Legal Entity</Label>
+              <Select
+                value={formData.legalEntityId}
+                onValueChange={(v) => setFormData({ ...formData, legalEntityId: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select legal entity" />
+                </SelectTrigger>
+                <SelectContent>
+                  {legalEntities.map((entity) => (
+                    <SelectItem key={entity.id} value={entity.id}>
+                      {entity.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

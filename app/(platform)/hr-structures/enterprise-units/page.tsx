@@ -32,6 +32,7 @@ export default function EnterpriseUnitsPage() {
     updateEnterpriseUnit,
     deleteEnterpriseUnits,
     enterpriseStructures,
+    legalEntities,
   } = useImplementationStore();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<EnterpriseUnit | null>(null);
@@ -39,18 +40,27 @@ export default function EnterpriseUnitsPage() {
     name: '',
     code: '',
     description: '',
-    structureId: '',
-    parentId: '',
-    level: 1,
-    status: 'active' as const,
+    unitType: 'business-unit' as 'business-unit' | 'profit-center' | 'cost-center' | 'service-center',
+    parentUnitId: null as string | null,
+    legalEntityId: '',
+    enterpriseStructureId: null as string | null,
+    managerId: null as string | null,
+    headcount: 0,
+    budget: 0,
+    currency: 'USD',
+    status: 'active' as 'active' | 'inactive' | 'pending',
+    effectiveDate: new Date(),
+    endDate: null as Date | null,
+    createdBy: 'user' as 'ai' | 'user',
   });
 
-  const getStructureName = (structureId: string) => {
+  const getStructureName = (structureId: string | null) => {
+    if (!structureId) return '-';
     const structure = enterpriseStructures.find((s) => s.id === structureId);
     return structure?.name || '-';
   };
 
-  const getParentName = (parentId: string | undefined) => {
+  const getParentName = (parentId: string | null) => {
     if (!parentId) return '-';
     const parent = enterpriseUnits.find((u) => u.id === parentId);
     return parent?.name || '-';
@@ -60,20 +70,24 @@ export default function EnterpriseUnitsPage() {
     { key: 'code', header: 'Code', width: '120px' },
     { key: 'name', header: 'Name' },
     {
-      key: 'structureId',
+      key: 'unitType',
+      header: 'Type',
+      width: '130px',
+      render: (item) => (
+        <Badge variant="outline" className="capitalize">
+          {item.unitType.replace('-', ' ')}
+        </Badge>
+      ),
+    },
+    {
+      key: 'enterpriseStructureId',
       header: 'Structure',
-      render: (item) => getStructureName(item.structureId),
+      render: (item) => getStructureName(item.enterpriseStructureId),
     },
     {
-      key: 'parentId',
+      key: 'parentUnitId',
       header: 'Parent Unit',
-      render: (item) => getParentName(item.parentId),
-    },
-    {
-      key: 'level',
-      header: 'Level',
-      width: '80px',
-      render: (item) => <Badge variant="outline">L{item.level}</Badge>,
+      render: (item) => getParentName(item.parentUnitId),
     },
     {
       key: 'status',
@@ -93,10 +107,18 @@ export default function EnterpriseUnitsPage() {
       name: '',
       code: '',
       description: '',
-      structureId: '',
-      parentId: '',
-      level: 1,
+      unitType: 'business-unit',
+      parentUnitId: null,
+      legalEntityId: legalEntities[0]?.id || '',
+      enterpriseStructureId: null,
+      managerId: null,
+      headcount: 0,
+      budget: 0,
+      currency: 'USD',
       status: 'active',
+      effectiveDate: new Date(),
+      endDate: null,
+      createdBy: 'user',
     });
     setDialogOpen(true);
   };
@@ -107,23 +129,27 @@ export default function EnterpriseUnitsPage() {
       name: item.name,
       code: item.code,
       description: item.description || '',
-      structureId: item.structureId,
-      parentId: item.parentId || '',
-      level: item.level,
+      unitType: item.unitType,
+      parentUnitId: item.parentUnitId,
+      legalEntityId: item.legalEntityId,
+      enterpriseStructureId: item.enterpriseStructureId,
+      managerId: item.managerId,
+      headcount: item.headcount,
+      budget: item.budget,
+      currency: item.currency,
       status: item.status,
+      effectiveDate: item.effectiveDate,
+      endDate: item.endDate,
+      createdBy: item.createdBy,
     });
     setDialogOpen(true);
   };
 
   const handleSave = () => {
-    const data = {
-      ...formData,
-      parentId: formData.parentId || undefined,
-    };
     if (editingItem) {
-      updateEnterpriseUnit(editingItem.id, data);
+      updateEnterpriseUnit(editingItem.id, formData);
     } else {
-      addEnterpriseUnit(data);
+      addEnterpriseUnit(formData);
     }
     setDialogOpen(false);
   };
@@ -178,15 +204,51 @@ export default function EnterpriseUnitsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Enterprise Structure</Label>
+              <Label>Unit Type</Label>
               <Select
-                value={formData.structureId}
-                onValueChange={(v) => setFormData({ ...formData, structureId: v })}
+                value={formData.unitType}
+                onValueChange={(v) => setFormData({ ...formData, unitType: v as typeof formData.unitType })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="business-unit">Business Unit</SelectItem>
+                  <SelectItem value="profit-center">Profit Center</SelectItem>
+                  <SelectItem value="cost-center">Cost Center</SelectItem>
+                  <SelectItem value="service-center">Service Center</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Legal Entity</Label>
+              <Select
+                value={formData.legalEntityId}
+                onValueChange={(v) => setFormData({ ...formData, legalEntityId: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select legal entity" />
+                </SelectTrigger>
+                <SelectContent>
+                  {legalEntities.map((entity) => (
+                    <SelectItem key={entity.id} value={entity.id}>
+                      {entity.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Enterprise Structure (optional)</Label>
+              <Select
+                value={formData.enterpriseStructureId || '__none__'}
+                onValueChange={(v) => setFormData({ ...formData, enterpriseStructureId: v === '__none__' ? null : v })}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select structure" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="__none__">None</SelectItem>
                   {enterpriseStructures.map((structure) => (
                     <SelectItem key={structure.id} value={structure.id}>
                       {structure.name}
@@ -198,8 +260,8 @@ export default function EnterpriseUnitsPage() {
             <div className="space-y-2">
               <Label>Parent Unit (optional)</Label>
               <Select
-                value={formData.parentId || '__none__'}
-                onValueChange={(v) => setFormData({ ...formData, parentId: v === '__none__' ? '' : v })}
+                value={formData.parentUnitId || '__none__'}
+                onValueChange={(v) => setFormData({ ...formData, parentUnitId: v === '__none__' ? null : v })}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select parent unit" />
@@ -215,18 +277,6 @@ export default function EnterpriseUnitsPage() {
                     ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Level</Label>
-              <Input
-                type="number"
-                min={1}
-                max={10}
-                value={formData.level}
-                onChange={(e) =>
-                  setFormData({ ...formData, level: parseInt(e.target.value) || 1 })
-                }
-              />
             </div>
             <div className="flex items-center justify-between">
               <Label>Active</Label>

@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function LegalEntityPage() {
   const { legalEntities, addLegalEntity, updateLegalEntity, deleteLegalEntities } =
@@ -32,11 +33,15 @@ export default function LegalEntityPage() {
   const [formData, setFormData] = useState({
     name: '',
     code: '',
+    description: '',
     country: '',
     currency: '',
-    status: 'active' as const,
     taxId: '',
-    registrationNumber: '',
+    parentEntityId: null as string | null,
+    status: 'active' as 'active' | 'inactive' | 'pending',
+    effectiveDate: new Date(),
+    endDate: null as Date | null,
+    createdBy: 'user' as 'ai' | 'user',
   });
 
   const columns: Column<LegalEntity>[] = [
@@ -62,11 +67,15 @@ export default function LegalEntityPage() {
     setFormData({
       name: '',
       code: '',
+      description: '',
       country: '',
       currency: '',
-      status: 'active',
       taxId: '',
-      registrationNumber: '',
+      parentEntityId: null,
+      status: 'active',
+      effectiveDate: new Date(),
+      endDate: null,
+      createdBy: 'user',
     });
     setDialogOpen(true);
   };
@@ -76,11 +85,15 @@ export default function LegalEntityPage() {
     setFormData({
       name: item.name,
       code: item.code,
+      description: item.description || '',
       country: item.country,
       currency: item.currency,
-      status: item.status,
       taxId: item.taxId || '',
-      registrationNumber: item.registrationNumber || '',
+      parentEntityId: item.parentEntityId,
+      status: item.status,
+      effectiveDate: item.effectiveDate,
+      endDate: item.endDate,
+      createdBy: item.createdBy,
     });
     setDialogOpen(true);
   };
@@ -133,6 +146,14 @@ export default function LegalEntityPage() {
                 placeholder="e.g., TechCorp Inc."
               />
             </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Description of the legal entity..."
+              />
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Country</Label>
@@ -180,14 +201,25 @@ export default function LegalEntityPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Registration Number</Label>
-              <Input
-                value={formData.registrationNumber}
-                onChange={(e) =>
-                  setFormData({ ...formData, registrationNumber: e.target.value })
-                }
-                placeholder="e.g., REG-001"
-              />
+              <Label>Parent Entity (optional)</Label>
+              <Select
+                value={formData.parentEntityId || '__none__'}
+                onValueChange={(v) => setFormData({ ...formData, parentEntityId: v === '__none__' ? null : v })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select parent entity" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">None (Top Level)</SelectItem>
+                  {legalEntities
+                    .filter((e) => e.id !== editingItem?.id)
+                    .map((entity) => (
+                      <SelectItem key={entity.id} value={entity.id}>
+                        {entity.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex items-center justify-between">
               <Label>Active</Label>
